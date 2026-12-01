@@ -16,6 +16,7 @@ declare module 'vue' {
     AuditLogsTable: typeof import('./components/configurations/AuditLogsTable.vue')['default']
     ConfirmDialog: typeof import('./components/dialogs/ConfirmDialog.vue')['default']
     DepartmentsTable: typeof import('./components/configurations/DepartmentsTable.vue')['default']
+    InventoryImportDialog: typeof import('./components/InventoryImportDialog.vue')['default']
     ItemsTable: typeof import('./components/configurations/ItemsTable.vue')['default']
     LocationsTable: typeof import('./components/configurations/LocationsTable.vue')['default']
     NotificationBell: typeof import('./components/NotificationBell.vue')['default']

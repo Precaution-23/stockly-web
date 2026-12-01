@@ -42,3 +42,39 @@ export async function openUpload(path: string): Promise<void> {
     throw e
   }
 }
+
+// Downloads a file from an authenticated API endpoint (e.g. the import template) and saves it
+export async function downloadFile(path: string, filename: string): Promise<void> {
+  const token = localStorage.getItem('stockly_token')
+  const res = await fetch(`${API_BASE}/${path.replace(/^\/+/, '')}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}))
+    throw new Error(data.message || `Download failed (${res.status})`)
+  }
+  const url = URL.createObjectURL(await res.blob())
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}
+
+// Sends a file as multipart "file" and returns the JSON reply. A non-2xx reply throws an Error
+// carrying the reply as `data` (e.g. row errors from an import).
+export async function postFile<T = any>(path: string, file: File): Promise<T> {
+  const body = new FormData()
+  body.append('file', file)
+  const token = localStorage.getItem('stockly_token')
+  const res = await fetch(`${API_BASE}/${path.replace(/^\/+/, '')}`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body,
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw Object.assign(new Error(data.message || `Upload failed (${res.status})`), { data })
+  return data
+}

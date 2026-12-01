@@ -4,6 +4,8 @@ import gql from 'graphql-tag'
 import { openUpload } from '@/apollo-config/upload'
 import { useSnackbarStore } from '@/store/snackbar'
 import RefreshButton from '@/components/RefreshButton.vue'
+import InventoryImportDialog from '@/components/InventoryImportDialog.vue'
+import { useAbility } from '@casl/vue'
 
 // Paged on the server so the page stays fast as inventory grows
 const INVENTORY_QUERY = gql`
@@ -44,7 +46,12 @@ const variables = computed(() => ({
   },
 }))
 
-const { result, loading } = useQuery(INVENTORY_QUERY, variables, { fetchPolicy: 'cache-and-network' })
+const { result, loading, refetch } = useQuery(INVENTORY_QUERY, variables, { fetchPolicy: 'cache-and-network' })
+
+// Bulk import from Excel (needs Inventory → create)
+const { can } = useAbility()
+const canImport = computed(() => can('create', 'Inventory'))
+const importDialog = ref(false)
 const inventory = computed(() => result.value?.inventoryPage?.rows ?? [])
 const total = computed(() => result.value?.inventoryPage?.total ?? 0)
 const totalValue = computed(() => Number(result.value?.inventoryPage?.totalValue ?? 0))
@@ -71,7 +78,10 @@ const headers = [
   <div>
     <div class="d-flex align-center justify-space-between mb-6">
       <h2 class="text-h5 font-weight-bold">Inventory</h2>
-      <RefreshButton />
+      <div class="d-flex align-center ga-2">
+        <VBtn v-if="canImport" prepend-icon="mdi-microsoft-excel" @click="importDialog = true">Import from Excel</VBtn>
+        <RefreshButton />
+      </div>
     </div>
 
     <VCard>
@@ -138,5 +148,7 @@ const headers = [
         </template>
       </VDataTableServer>
     </VCard>
+
+    <InventoryImportDialog v-model="importDialog" @imported="() => { page = 1; refetch() }" />
   </div>
 </template>
